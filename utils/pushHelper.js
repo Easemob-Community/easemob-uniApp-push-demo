@@ -2,8 +2,15 @@
  * 推送助手模块
  * 
  * 提供在线推送和离线推送的统一管理
- * - 在线推送：使用 uniApp 系统通知栏 API (uni.createPushMessage/plus.push.createMessage)
- * - 离线推送：使用环信 EMPushUniPlugin 插件 + 厂商推送通道
+ * 
+ * 【在线推送】应用运行时收到消息，使用 uniApp 系统通知栏 API 显示本地通知
+ * - 使用 plus.push.createMessage() 创建通知
+ * - 应用层完全控制通知内容和样式
+ * 
+ * 【离线推送】应用被杀死时收到消息，通过厂商通道推送
+ * - EMPushUniPlugin 只负责：获取设备 Token + 绑定到环信服务器
+ * - 消息展示由系统通过厂商通道直接完成，应用层不参与解析
+ * - 点击通知后才会唤醒应用
  */
 
 import EMClient from "./WebIM.js";
@@ -50,6 +57,16 @@ const PushHelper = {
 
   /**
    * 初始化离线推送（环信推送插件 + 厂商通道）
+   * 
+   * 【插件功能说明】
+   * EMPushUniPlugin 仅负责以下工作：
+   * 1. 初始化各厂商推送 SDK（华为、小米、OPPO等）
+   * 2. 获取设备的推送 Token
+   * 3. 将 Token 绑定到环信服务器（登录后自动完成）
+   * 
+   * 【重要】插件不负责消息解析和展示，离线推送消息由厂商服务器
+   * 直接推送至系统通知栏，应用被杀死时也能收到。
+   * 
    * @private
    */
   _initOfflinePush() {
@@ -73,8 +90,9 @@ const PushHelper = {
       },
     };
     // 注册推送插件到 IM SDK
+    // 注册后 SDK 会在登录时自动完成：获取 Token -> 上传至环信服务器 -> 绑定证书
     EMClient.usePlugin(pushOption, "push");
-    console.log("[PushHelper] 离线推送插件注册完成");
+    console.log("[PushHelper] 离线推送插件注册完成（负责Token获取与绑定，不负责消息解析）");
   },
 
   /**
