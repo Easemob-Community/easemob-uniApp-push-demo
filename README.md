@@ -30,6 +30,7 @@
     - `index.vue`：示例调用代码
 - `utils`：工具函数目录
   - `WebIM.js`：环信 IM SDK 初始化代码
+  - `pushHelper.js`：推送助手，统一管理在线/离线推送
 - `App.vue`：应用入口组件
 - `main.js`：应用入口文件
 
@@ -60,6 +61,78 @@
 
   - 华为推送演示视频
     <video src="./static/demo/8357919dcd93e8fad502fba9020eb12e.mov" controls="controls" width="100%"></video>
+
+## 推送技术架构
+
+本项目采用**双轨推送架构**，分别处理应用在线状态和离线状态的推送场景：
+
+### 在线推送（应用在前台/后台运行）
+
+当应用处于在线状态时，使用 **uniApp 系统通知栏 API** 实现本地通知推送：
+
+| 特性 | 说明 |
+|------|------|
+| 触发时机 | 应用运行中收到新消息 |
+| 技术方案 | 调用 `uni.createPushMessage()` 或 `plus.push.createMessage()` |
+| 优势 | 即时响应、无需服务器、可自定义通知样式 |
+| 适用平台 | iOS / Android |
+
+**在线推送代码示例：**
+
+```javascript
+// 在环信消息监听中处理在线推送
+EMClient.addEventHandler("messageHandler", {
+  onTextMessage: (message) => {
+    // #ifdef APP-PLUS
+    // 应用在前台时显示本地通知
+    plus.push.createMessage(message.msg, message.from, {
+      title: "新消息",
+      icon: "static/logo.png",
+      sound: "system",
+      cover: false, // 不覆盖上一次通知
+      when: new Date(),
+    });
+    // #endif
+  },
+});
+```
+
+### 离线推送（应用被杀死/未运行）
+
+当应用被杀死或处于未运行状态时，使用 **环信离线推送插件** 结合 **厂商推送通道** 实现：
+
+| 特性 | 说明 |
+|------|------|
+| 触发时机 | 应用未运行时收到新消息 |
+| 技术方案 | 环信 EMPushUniPlugin + 厂商推送证书绑定 |
+| 支持厂商 | 华为、小米、OPPO、VIVO、荣耀、魅族、APNs(iOS) |
+| 优势 | 应用未启动也能收到推送、系统级通道保障送达 |
+
+**离线推送数据流向：**
+
+```
+┌─────────────┐     ┌─────────────┐     ┌─────────────────┐     ┌──────────────┐
+│   发送方    │────▶│  环信服务器  │────▶│   厂商推送平台   │────▶│  接收方设备   │
+│  (App/Web)  │     │  (IM服务)   │     │ (华为/小米/OPPO) │     │ (系统通知栏) │
+└─────────────┘     └─────────────┘     └─────────────────┘     └──────────────┘
+                                              ↑                        ↑
+                                              │                        │
+                                       证书绑定配置              推送插件解析
+                                       (manifest.json)           (EMPushUniPlugin)
+```
+
+### 双轨推送对比
+
+| 对比项 | 在线推送 | 离线推送 |
+|--------|----------|----------|
+| 触发条件 | 应用运行中 | 应用被杀死 |
+| 技术依赖 | uniApp API | 环信插件 + 厂商证书 |
+| 配置复杂度 | 低 | 高（需申请厂商证书） |
+| 送达率 | 依赖 WebSocket | 系统级通道，高送达率 |
+| 可自定义性 | 高（样式/声音/动作） | 受厂商限制 |
+| 电量消耗 | 低 | 无额外消耗（系统托管） |
+
+---
 
 ## 核心实现以及绑定代码
 
@@ -112,6 +185,35 @@ export default {
 };
 </script>
 ```
+
+### 使用推送助手（推荐）
+
+为了简化推送集成，项目提供了 `PushHelper` 模块，统一管理在线推送和离线推送：
+
+```javascript
+import PushHelper from "@/utils/pushHelper.js";
+
+export default {
+  onLaunch() {
+    // 一键初始化所有推送功能
+    PushHelper.init();
+    
+    // 监听通知点击
+    PushHelper.onNotificationClick((payload) => {
+      console.log("用户点击了通知", payload);
+    });
+  },
+};
+```
+
+`PushHelper` 功能特性：
+- ✅ 自动区分在线/离线场景
+- ✅ 在线时使用 `plus.push.createMessage` 显示本地通知
+- ✅ 离线时通过环信插件对接厂商推送通道
+- ✅ 统一的消息监听和处理
+- ✅ 通知点击跳转处理
+
+---
 
 ## 平台特定集成指南
 
