@@ -80,7 +80,7 @@ const PushHelper = {
         // OPPO推送证书名称
         // OPPOCertificateName: "xxxxxx",
         // VIVO推送证书名称
-        // VIVOCertificateName: "xxxxxx",
+        VIVOCertificateName: "105792633#bf9b5941615f32b60ab906966b3b9755",
         // 荣耀推送证书名称
         // HONORCertificateName: "xxxxxx",
         // 魅族推送证书名称

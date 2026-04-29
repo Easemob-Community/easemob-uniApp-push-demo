@@ -3,6 +3,6 @@
 
 
 easemob-websdk@^4.11.0:
-  version "4.11.0"
-  resolved "https://registry.npmjs.org/easemob-websdk/-/easemob-websdk-4.11.0.tgz#5b4790c14800d7e4340bc1606c4fd648d8a862d0"
-  integrity sha512-KTrFYjn3fGq0RueXNoY8V0djVV+WTDpFLUgfVhS7O8w97vWHzcT1OZNVl98khujcJr7SZLWJxnNBa1fQ29FS3g==
+  version "4.21.0"
+  resolved "https://registry.npmjs.org/easemob-websdk/-/easemob-websdk-4.21.0.tgz"
+  integrity sha512-zsr5X82OcBV2piyciH+dec8dtA89b1/3Yf4aan++h0XvURV8APZrNvDaCPvCadz6HQOhUOS2GQAhworKSegfZQ==
